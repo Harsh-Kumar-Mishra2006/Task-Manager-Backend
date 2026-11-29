@@ -2,7 +2,7 @@
 const jwt = require('jsonwebtoken');
 const Document = require('../models/Document');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+const JWT_SECRET = process.env.JWT_SECRET ;
 
 // Per-document pending writes 
 const pendingSaves = new Map();     

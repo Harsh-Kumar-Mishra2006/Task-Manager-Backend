@@ -12,10 +12,9 @@ const connectDB = require('./config/database');
 const taskRoutes = require('./routes/taskRoutes');
 const authRoutes = require('./routes/authRoutes');
 const documentRoutes = require('./routes/documentRoutes');
-const errorHandler = require('./middleware/errorHandler');
+const errorHandler = require('./middleware/errorHandler');   
 const { registerDocumentSocket } = require('./sockets/documentSocket');
 
-// FIX #6: fail fast if JWT_SECRET missing/default in production
 if (
   process.env.NODE_ENV === 'production' &&
   (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'dev-secret-change-me')
@@ -25,7 +24,9 @@ if (
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
 
 const app = express();
-app.set('trust proxy', true);
+
+app.set('trust proxy', 1);
+
 connectDB();
 
 // ---- CORS ----
@@ -50,7 +51,6 @@ app.use(helmet());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// FIX #5: global limiter loosened for collaborative traffic; auth gets its own strict limiter
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 600,
@@ -69,7 +69,6 @@ app.use(generalLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/signup', authLimiter);
 
-// ---- REST routes ----
 app.use('/api/auth', authRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/docs', documentRoutes);
@@ -81,14 +80,12 @@ app.get('/api/health', (req, res) =>
 app.use((req, res) => res.status(404).json({ status: 'error', message: 'Route not found' }));
 app.use(errorHandler);
 
-// ---- HTTP + Socket.IO ----
 const httpServer = http.createServer(app);
 const io = new Server(httpServer, {
   cors: corsOptions,
   maxHttpBufferSize: 1e6
 });
 
-// FIX #10: authenticate every socket handshake
 const parseCookie = (cookieHeader = '') =>
   Object.fromEntries(
     cookieHeader.split(';').map(c => {
@@ -104,16 +101,15 @@ io.use((socket, next) => {
     const token = bearer || cookieToken;
     if (!token) return next(new Error('unauthorized'));
 
-    socket.user = jwt.verify(token, JWT_SECRET); // { userId, email, role, name }
+    socket.user = jwt.verify(token, JWT_SECRET);
     next();
   } catch {
     next(new Error('unauthorized'));
   }
 });
 
-registerDocumentSocket(io);  // uses socket.user for room authz
+registerDocumentSocket(io);
 
-// ---- Start ----
 const PORT = process.env.PORT || 5000;
 httpServer.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

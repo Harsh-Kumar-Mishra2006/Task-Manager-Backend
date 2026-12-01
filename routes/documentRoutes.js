@@ -1,7 +1,7 @@
 // routes/documentRoutes.js
 const express = require('express');
 const router = express.Router();
-const authenticateToken = require('../middlewares/authMiddleware');
+const authenticateToken = require('../middleware/authMiddleware');
 const {
   createDocument,
   listDocuments,

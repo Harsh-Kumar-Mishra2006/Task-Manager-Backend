@@ -12,7 +12,7 @@ const connectDB = require('./config/database');
 const taskRoutes = require('./routes/taskRoutes');
 const authRoutes = require('./routes/authRoutes');
 const documentRoutes = require('./routes/documentRoutes');
-const errorHandler = require('./middlewares/errorHandler');
+const errorHandler = require('./middleware/errorHandler');
 const { registerDocumentSocket } = require('./sockets/documentSocket');
 
 // FIX #6: fail fast if JWT_SECRET missing/default in production

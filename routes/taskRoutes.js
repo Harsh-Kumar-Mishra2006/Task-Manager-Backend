@@ -10,7 +10,7 @@ const {
   getTaskStats,
   bulkDeleteTasks
 } = require('../controllers/taskController');
-const authenticateToken = require('../middlewares/authMiddleware');
+const authenticateToken = require('../middleware/authMiddleware');
 
 // EVERY task endpoint requires a valid login
 router.use(authenticateToken);

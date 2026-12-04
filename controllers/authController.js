@@ -45,6 +45,16 @@ const signup = async (req, res) => {
     return res.status(400).json({ success: false, error: 'Please enter a valid email address' });
   }
 
+  let ageVal = null;
+const rawAge = age != null ? age : profile.age;
+if (rawAge !== undefined && rawAge !== null && rawAge !== '') {
+  const n = Number(rawAge);
+  if (!Number.isFinite(n) || n < 0 || n > 120) {
+    return res.status(400).json({ success: false, error: 'Invalid age' });
+  }
+  ageVal = n;
+}
+
   try {
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -100,17 +110,21 @@ const signup = async (req, res) => {
       },
       message: 'User account created successfully'
     });
-  } catch (err) {
-    if (err.code === 11000) {
-      const field = Object.keys(err.keyPattern || {})[0] || 'field';
-      return res.status(400).json({ success: false, error: `${field} already in use` });
-    }
-    if (err.name === 'ValidationError') {
-      return res.status(400).json({ success: false, error: Object.values(err.errors)[0].message });
-    }
-    return res.status(500).json({ success: false, error: 'Failed to create account' });
+ } catch (err) {
+  console.error('SIGNUP ERROR:', err.name, err.message, err.stack);
+  if (err.code === 11000) {
+  const field = Object.keys(err.keyPattern || {})[0] || 'field';
+  return res.status(400).json({ success: false, error: `${field} already in use` });
+}
+  if (err.name === 'ValidationError' || err.name === 'CastError') {
+    const msg = err.name === 'CastError'
+      ? `Invalid value for ${err.path}`
+      : Object.values(err.errors)[0].message;
+    return res.status(400).json({ success: false, error: msg });
   }
-};
+  return res.status(500).json({ success: false, error: 'Failed to create account' });
+}
+}
 
 // ---------- LOGIN (email only) ----------
 const login = async (req, res) => {

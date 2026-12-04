@@ -66,17 +66,13 @@ authSchema.index({ username: 1 }, { unique: true, sparse: true });
 authSchema.index({ phone: 1 }, { sparse: true });
 authSchema.index({ role: 1, isActive: 1 });
 
-// FIX #9: defense-in-depth — hash on save if password was modified.
-// Controller may pre-hash; isModified guard makes this idempotent.
-authSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
-  try {
-    const salt = await bcryptjs.genSalt(10);
-    this.password = await bcryptjs.hash(this.password, salt);
-    next();
-  } catch (err) {
-    next(err);
-  }
+authSchema.pre('save', async function () {
+  // If password is not modified, just return (Mongoose will continue automatically)
+  if (!this.isModified('password')) return;
+  
+  // Hash the password
+  const salt = await bcryptjs.genSalt(10);
+  this.password = await bcryptjs.hash(this.password, salt);
 });
 
 // toJSON transform

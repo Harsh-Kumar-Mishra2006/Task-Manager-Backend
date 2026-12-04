@@ -74,21 +74,20 @@ if (rawAge !== undefined && rawAge !== null && rawAge !== '') {
     }
 
     // FIX #9: model pre-save hook hashes; we pass plaintext here.
-    const userData = {
+        const userData = {
       name: name.trim(),
       email: normalizedEmail,
-      password,                                  // hashed by pre('save')
-      role: 'user',                              // FIX #1: forced
-      isVerified: true,                          // see note below (#8)
+      password,
+      role: 'user',
+      isVerified: true,
       isActive: true,
       profile: {
-        // FIX: explicit fields take precedence over spread
-        age: age != null ? Number(age) : (profile.age ?? null),
-        gender: gender ?? profile.gender ?? '',
-        dob: dob ?? profile.dob ?? '',
-        address: profile.address ?? '',
-        education: profile.education ?? '',
-        bio: profile.bio ?? ''
+        age: (age != null && age !== '') ? Number(age) : (profile?.age ? Number(profile.age) : null),
+        gender: gender || profile?.gender || '',
+        dob: dob || profile?.dob || '',
+        address: profile?.address || '',
+        education: profile?.education || '',
+        bio: profile?.bio || ''
       }
     };
     // FIX #2: only add optional keys when they actually have values
@@ -110,20 +109,22 @@ if (rawAge !== undefined && rawAge !== null && rawAge !== '') {
       },
       message: 'User account created successfully'
     });
- } catch (err) {
-  console.error('SIGNUP ERROR:', err.name, err.message, err.stack);
-  if (err.code === 11000) {
-  const field = Object.keys(err.keyPattern || {})[0] || 'field';
-  return res.status(400).json({ success: false, error: `${field} already in use` });
-}
-  if (err.name === 'ValidationError' || err.name === 'CastError') {
-    const msg = err.name === 'CastError'
-      ? `Invalid value for ${err.path}`
-      : Object.values(err.errors)[0].message;
-    return res.status(400).json({ success: false, error: msg });
+   } catch (err) {
+    // ADD THIS LINE:
+    console.error('🚨 SIGNUP ERROR:', err);
+    
+    if (err.code === 11000) {
+      const field = Object.keys(err.keyPattern || {})[0] || 'field';
+      return res.status(400).json({ success: false, error: `${field} already in use` });
+    }
+    if (err.name === 'ValidationError' || err.name === 'CastError') {
+      const msg = err.name === 'CastError' 
+        ? `Invalid value for field: ${err.path}` 
+        : Object.values(err.errors)[0].message;
+      return res.status(400).json({ success: false, error: msg });
+    }
+    return res.status(500).json({ success: false, error: 'Failed to create account' });
   }
-  return res.status(500).json({ success: false, error: 'Failed to create account' });
-}
 }
 
 // ---------- LOGIN (email only) ----------

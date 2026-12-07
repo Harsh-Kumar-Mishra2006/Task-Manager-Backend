@@ -14,6 +14,9 @@ const authRoutes = require('./routes/authRoutes');
 const documentRoutes = require('./routes/documentRoutes');
 const errorHandler = require('./middleware/errorHandler');   
 const { registerDocumentSocket } = require('./sockets/documentSocket');
+const { registerChatSocket } = require('./sockets/chatSocket');
+const chatRoutes = require('./routes/chatRoutes');
+
 
 if (
   process.env.NODE_ENV === 'production' &&
@@ -72,6 +75,7 @@ app.use('/api/auth/signup', authLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/docs', documentRoutes);
+app.use('/api/chat', chatRoutes);
 
 app.get('/api/health', (req, res) =>
   res.json({ status: 'success', timestamp: new Date().toISOString() })
@@ -102,6 +106,7 @@ io.use((socket, next) => {
     if (!token) return next(new Error('unauthorized'));
 
     socket.user = jwt.verify(token, JWT_SECRET);
+    socket.join(socket.user.userId); 
     next();
   } catch {
     next(new Error('unauthorized'));
@@ -109,6 +114,7 @@ io.use((socket, next) => {
 });
 
 registerDocumentSocket(io);
+registerChatSocket(io);
 
 const PORT = process.env.PORT || 5000;
 httpServer.listen(PORT, () => {

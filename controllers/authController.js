@@ -1,13 +1,12 @@
 // controllers/authController.js
-const Auth = require('../models/authModel');          // FIX: idiomatic name
+const Auth = require('../models/authModel');        
 const jwt = require('jsonwebtoken');
 const bcryptjs = require('bcryptjs');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '30d';
-const COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000; // 30 days
+const COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000; 
 
-// ---------- Helper: sign token ----------
 const signToken = (user) =>
   jwt.sign(
     { userId: user._id, email: user.email, role: user.role, name: user.name },
@@ -15,7 +14,6 @@ const signToken = (user) =>
     { expiresIn: JWT_EXPIRES_IN }
   );
 
-// ---------- Helper: set cookie ----------
 const setTokenCookie = (res, token) => {
   res.cookie('token', token, {
     maxAge: COOKIE_MAX_AGE,
@@ -25,12 +23,11 @@ const setTokenCookie = (res, token) => {
   });
 };
 
-// ---------- SIGNUP (user only) ----------
+// SIGNUP 
 const signup = async (req, res) => {
-  // FIX #1: role is NOT accepted from the client. Always 'user'.
+  
   const { name, email, username, phone, password, profile = {}, age, gender, dob } = req.body;
 
-  // --- validation ---
   if (!email || !email.trim()) {
     return res.status(400).json({ success: false, error: 'Email is required' });
   }
@@ -63,7 +60,6 @@ if (rawAge !== undefined && rawAge !== null && rawAge !== '') {
       return res.status(400).json({ success: false, error: 'Email already registered' });
     }
 
-    // username check (only if provided and non-empty)
     let normalizedUsername = null;
     if (username && username.trim() !== '') {
       normalizedUsername = username.trim().toLowerCase();
@@ -73,7 +69,6 @@ if (rawAge !== undefined && rawAge !== null && rawAge !== '') {
       }
     }
 
-    // FIX #9: model pre-save hook hashes; we pass plaintext here.
         const userData = {
       name: name.trim(),
       email: normalizedEmail,
@@ -90,7 +85,7 @@ if (rawAge !== undefined && rawAge !== null && rawAge !== '') {
         bio: profile?.bio || ''
       }
     };
-    // FIX #2: only add optional keys when they actually have values
+
     if (normalizedUsername) userData.username = normalizedUsername;
     if (phone && phone.trim()) userData.phone = phone.trim();
 
@@ -110,8 +105,7 @@ if (rawAge !== undefined && rawAge !== null && rawAge !== '') {
       message: 'User account created successfully'
     });
    } catch (err) {
-    // ADD THIS LINE:
-    console.error('🚨 SIGNUP ERROR:', err);
+    console.error(' SIGNUP ERROR:', err);
     
     if (err.code === 11000) {
       const field = Object.keys(err.keyPattern || {})[0] || 'field';
@@ -127,7 +121,7 @@ if (rawAge !== undefined && rawAge !== null && rawAge !== '') {
   }
 }
 
-// ---------- LOGIN (email only) ----------
+// LOGIN 
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -155,7 +149,6 @@ const login = async (req, res) => {
       return res.status(401).json({ success: false, error: 'Invalid credentials' });
     }
 
-    // FIX #11: touch presence
     user.lastActiveAt = new Date();
     await user.save({ validateBeforeSave: false });
 
@@ -181,7 +174,7 @@ const login = async (req, res) => {
   }
 };
 
-// ---------- GET PROFILE ----------
+// GET PROFILE
 const getProfile = async (req, res) => {
   try {
     const user = await Auth.findById(req.user.userId);
@@ -196,7 +189,7 @@ const getProfile = async (req, res) => {
 
     return res.json({
       success: true,
-      user: {                                 // FIX: consistent envelope
+      user: {                                 
         id: user._id,
         name: user.name,
         email: user.email,
@@ -213,7 +206,7 @@ const getProfile = async (req, res) => {
   }
 };
 
-// ---------- LOGOUT ----------
+// LOGOUT
 const logout = async (req, res) => {
   try {
     res.cookie('token', '', {
@@ -228,7 +221,7 @@ const logout = async (req, res) => {
   }
 };
 
-// ---------- DEBUG TOKEN (dev only) ----------
+// DEBUG TOKEN
 const debugToken = async (req, res) => {
   try {
     if (process.env.NODE_ENV === 'production') {
@@ -248,7 +241,6 @@ const debugToken = async (req, res) => {
       tokenInfo: {
         length: token.length,
         isJWTFormat: token.split('.').length === 3
-        // FIX #13: removed first50Chars — partial secret leak
       }
     };
 

@@ -14,7 +14,7 @@ const authRoutes = require('./routes/authRoutes');
 const documentRoutes = require('./routes/documentRoutes');
 const errorHandler = require('./middleware/errorHandler');   
 const { registerDocumentSocket } = require('./sockets/documentSocket');
-const { registerChatSocket } = require('./sockets/chatSocket');
+const  registerChatSocket  = require('./sockets/chatSocket');
 const chatRoutes = require('./routes/chatRoutes');
 
 
@@ -121,3 +121,4 @@ httpServer.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV}`);
 });
+
